@@ -1,53 +1,41 @@
 name: Documentation
-
 on:
-  push:
-    branches:
-      - main
-
+  push: null
 jobs:
-  # Build job
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+    - name: Checkout
+      uses: actions/checkout@v3
+    - name: Write Conda Environment File
+      run: "cat > export.yaml <<EOF\nname: docs\nchannels:\n  - conda-forge\n  - nodefaults\ndependencies:\n\
+        \  - sphinx\n  - sphinx_rtd_theme\n  - exhale\n  - doxygen\nEOF\n"
+    - name: Create Environment
+      uses: conda-incubator/setup-miniconda@v2
+      with:
+        activate-environment: docs
+        environment-file: export.yaml
+        miniforge-variant: Mambaforge
+        use-mamba: true
+        channels: conda-forge
+    - name: Conda Environment
+      run: 'mamba info
 
-      - name: Write Conda Environment File
-        run: |
-          cat > export.yaml <<EOF
-          name: docs
-          channels:
-            - conda-forge
-            - nodefaults
-          dependencies:
-            - sphinx
-            - sphinx_rtd_theme
-            - exhale
-            - doxygen
-          EOF
+        mamba list
 
-      - name: Create Environment
-        uses: conda-incubator/setup-miniconda@v2
-        with:
-          activate-environment: docs
-          environment-file: export.yaml
-          miniforge-variant: Mambaforge
-          use-mamba: true
-          channels: conda-forge
+        '
+    - name: Build Documentation
+      run: 'cd docs
 
-      - name: Conda Environment
-        run: |
-          mamba info
-          mamba list
+        make html
 
-      - name: Build Documentation
-        run: |
-          cd docs
-          make html
-
-      - name: GitHub Pages Deploy
-        uses: JamesIves/github-pages-deploy-action@v4.4.3
-        with:
-          branch: gh-pages
-          folder: docs/_build/html
+        '
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - name: GitHub Pages Deploy
+      uses: JamesIves/github-pages-deploy-action@v4.4.3
+      with:
+        branch: gh-pages
+        folder: docs/_build/html
